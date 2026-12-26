@@ -1,0 +1,432 @@
+import java.util.ArrayList;
+import java.util.InputMismatchException;
+import java.util.List;
+import java.util.Scanner;
+
+/**
+ * Console-based Student Management System (4th Semester Engineering Lab Project).
+ *
+ * Note: Kept inside a single runnable file (StudentManagementSystem.java) so it can
+ * be compiled and executed directly with `javac StudentManagementSystem.java && java StudentManagementSystem`.
+ * Logically organized into inner static components:
+ *  - Person (base class for inheritance)
+ *  - Student (encapsulated domain model)
+ *  - StudentNotFoundException & DuplicateStudentException (custom checked/unchecked exceptions)
+ *  - InputValidator (centralized validation helpers)
+ *  - StudentManager (service/repository layer using ArrayList)
+ *  - ConsoleUI (menu-driven presentation layer)
+ */
+public class StudentManagementSystem {
+
+    public static void main(String[] args) {
+        StudentManager manager = new StudentManager();
+        seedSampleData(manager);
+
+        ConsoleUI ui = new ConsoleUI(manager);
+        ui.start();
+    }
+
+    private static void seedSampleData(StudentManager manager) {
+        try {
+            manager.addStudent(new Student(101, "Ananya Sharma", 20, "CSE", 8.9));
+            manager.addStudent(new Student(102, "Rohan Verma", 21, "ECE", 8.2));
+            manager.addStudent(new Student(103, "Priya Nair", 19, "IT", 9.3));
+        } catch (DuplicateStudentException ignored) {
+            // Safe initial seed
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. Domain Model (Inheritance & Encapsulation)
+    // -------------------------------------------------------------------------
+
+    static class Person {
+        private String name;
+        private int age;
+
+        public Person(String name, int age) {
+            setName(name);
+            setAge(age);
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public final void setName(String name) {
+            InputValidator.validateName(name);
+            this.name = name.trim();
+        }
+
+        public int getAge() {
+            return age;
+        }
+
+        public final void setAge(int age) {
+            InputValidator.validateAge(age);
+            this.age = age;
+        }
+
+        public String getRoleSummary() {
+            return "Person: " + name + " (Age: " + age + ")";
+        }
+    }
+
+    static class Student extends Person {
+        private final int rollNumber;
+        private String department;
+        private double cgpa;
+
+        public Student(int rollNumber, String name, int age, String department, double cgpa) {
+            super(name, age);
+            InputValidator.validateRollNumber(rollNumber);
+            this.rollNumber = rollNumber;
+            setDepartment(department);
+            setCgpa(cgpa);
+        }
+
+        public int getRollNumber() {
+            return rollNumber;
+        }
+
+        public String getDepartment() {
+            return department;
+        }
+
+        public final void setDepartment(String department) {
+            InputValidator.validateDepartment(department);
+            this.department = department.trim().toUpperCase();
+        }
+
+        public double getCgpa() {
+            return cgpa;
+        }
+
+        public final void setCgpa(double cgpa) {
+            InputValidator.validateCgpa(cgpa);
+            this.cgpa = cgpa;
+        }
+
+        @Override
+        public String getRoleSummary() {
+            return String.format("Student [Roll: %d | Name: %s | Dept: %s | CGPA: %.2f]",
+                    rollNumber, getName(), department, cgpa);
+        }
+
+        @Override
+        public String toString() {
+            return String.format("%-8d | %-20s | %-4d | %-10s | %-5.2f",
+                    rollNumber, getName(), getAge(), department, cgpa);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Custom Exceptions
+    // -------------------------------------------------------------------------
+
+    static class StudentNotFoundException extends Exception {
+        public StudentNotFoundException(String message) {
+            super(message);
+        }
+    }
+
+    static class DuplicateStudentException extends Exception {
+        public DuplicateStudentException(String message) {
+            super(message);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Input Validation Component
+    // -------------------------------------------------------------------------
+
+    static final class InputValidator {
+        private InputValidator() {}
+
+        public static void validateRollNumber(int rollNumber) {
+            if (rollNumber <= 0) {
+                throw new IllegalArgumentException("Roll number must be a positive integer.");
+            }
+        }
+
+        public static void validateName(String name) {
+            if (name == null || name.trim().length() < 2) {
+                throw new IllegalArgumentException("Name must be at least 2 characters long.");
+            }
+            if (!name.trim().matches("[a-zA-Z .'-]+")) {
+                throw new IllegalArgumentException("Name can only contain letters, spaces, dots, apostrophes, or hyphens.");
+            }
+        }
+
+        public static void validateAge(int age) {
+            if (age < 15 || age > 100) {
+                throw new IllegalArgumentException("Age must be between 15 and 100.");
+            }
+        }
+
+        public static void validateDepartment(String department) {
+            if (department == null || department.trim().isEmpty()) {
+                throw new IllegalArgumentException("Department cannot be empty.");
+            }
+        }
+
+        public static void validateCgpa(double cgpa) {
+            if (Double.isNaN(cgpa) || cgpa < 0.0 || cgpa > 10.0) {
+                throw new IllegalArgumentException("CGPA must be between 0.0 and 10.0.");
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Service / Repository Layer (ArrayList CRUD)
+    // -------------------------------------------------------------------------
+
+    static class StudentManager {
+        private final List<Student> students = new ArrayList<>();
+
+        public void addStudent(Student student) throws DuplicateStudentException {
+            if (student == null) {
+                throw new IllegalArgumentException("Student cannot be null.");
+            }
+            if (existsByRollNumber(student.getRollNumber())) {
+                throw new DuplicateStudentException(
+                        "A student with roll number " + student.getRollNumber() + " already exists.");
+            }
+            students.add(student);
+        }
+
+        public Student findByRollNumber(int rollNumber) throws StudentNotFoundException {
+            for (Student s : students) {
+                if (s.getRollNumber() == rollNumber) {
+                    return s;
+                }
+            }
+            throw new StudentNotFoundException("No student found with roll number " + rollNumber + ".");
+        }
+
+        public List<Student> searchByName(String query) {
+            String normalized = query == null ? "" : query.trim().toLowerCase();
+            List<Student> matches = new ArrayList<>();
+            for (Student s : students) {
+                if (s.getName().toLowerCase().contains(normalized)) {
+                    matches.add(s);
+                }
+            }
+            return matches;
+        }
+
+        public void updateStudent(int rollNumber, String newName, int newAge, String newDepartment, double newCgpa)
+                throws StudentNotFoundException {
+            Student student = findByRollNumber(rollNumber);
+            student.setName(newName);
+            student.setAge(newAge);
+            student.setDepartment(newDepartment);
+            student.setCgpa(newCgpa);
+        }
+
+        public Student deleteStudent(int rollNumber) throws StudentNotFoundException {
+            Student student = findByRollNumber(rollNumber);
+            students.remove(student);
+            return student;
+        }
+
+        public List<Student> getAllStudents() {
+            return new ArrayList<>(students);
+        }
+
+        public boolean existsByRollNumber(int rollNumber) {
+            for (Student s : students) {
+                if (s.getRollNumber() == rollNumber) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. Console Menu-Driven UI
+    // -------------------------------------------------------------------------
+
+    static class ConsoleUI {
+        private final StudentManager manager;
+        private final Scanner scanner;
+
+        public ConsoleUI(StudentManager manager) {
+            this.manager = manager;
+            this.scanner = new Scanner(System.in);
+        }
+
+        public void start() {
+            boolean running = true;
+            while (running) {
+                printMenu();
+                int choice = readInt("Enter your choice: ");
+
+                switch (choice) {
+                    case 1 -> handleAddStudent();
+                    case 2 -> handleUpdateStudent();
+                    case 3 -> handleDeleteStudent();
+                    case 4 -> handleSearchStudent();
+                    case 5 -> handleDisplayAll();
+                    case 6 -> {
+                        running = false;
+                        System.out.println("\nExiting Student Management System. Good luck with exams!");
+                    }
+                    default -> System.out.println("[!] Invalid choice. Please select an option from 1 to 6.");
+                }
+            }
+            scanner.close();
+        }
+
+        private void printMenu() {
+            System.out.println("\n==========================================");
+            System.out.println("       STUDENT MANAGEMENT SYSTEM          ");
+            System.out.println("==========================================");
+            System.out.println("1. Add Student");
+            System.out.println("2. Update Student");
+            System.out.println("3. Delete Student");
+            System.out.println("4. Search Student (by Roll No or Name)");
+            System.out.println("5. Display All Students");
+            System.out.println("6. Exit");
+            System.out.println("==========================================");
+        }
+
+        private void handleAddStudent() {
+            System.out.println("\n--- Add New Student ---");
+            try {
+                int roll = readInt("Roll Number: ");
+                String name = readNonEmptyString("Full Name: ");
+                int age = readInt("Age: ");
+                String dept = readNonEmptyString("Department (e.g., CSE, ECE, ME): ");
+                double cgpa = readDouble("CGPA (0.0 - 10.0): ");
+
+                Student student = new Student(roll, name, age, dept, cgpa);
+                manager.addStudent(student);
+                System.out.println("[OK] Added: " + student.getRoleSummary());
+            } catch (DuplicateStudentException | IllegalArgumentException e) {
+                System.out.println("[ERROR] " + e.getMessage());
+            }
+        }
+
+        private void handleUpdateStudent() {
+            System.out.println("\n--- Update Student Record ---");
+            try {
+                int roll = readInt("Enter Roll Number to update: ");
+                Student existing = manager.findByRollNumber(roll);
+                System.out.println("Current record: " + existing.getRoleSummary());
+
+                String name = readNonEmptyString("New Full Name: ");
+                int age = readInt("New Age: ");
+                String dept = readNonEmptyString("New Department: ");
+                double cgpa = readDouble("New CGPA (0.0 - 10.0): ");
+
+                manager.updateStudent(roll, name, age, dept, cgpa);
+                System.out.println("[OK] Student record updated successfully.");
+            } catch (StudentNotFoundException | IllegalArgumentException e) {
+                System.out.println("[ERROR] " + e.getMessage());
+            }
+        }
+
+        private void handleDeleteStudent() {
+            System.out.println("\n--- Delete Student Record ---");
+            try {
+                int roll = readInt("Enter Roll Number to delete: ");
+                Student removed = manager.deleteStudent(roll);
+                System.out.println("[OK] Deleted: " + removed.getRoleSummary());
+            } catch (StudentNotFoundException e) {
+                System.out.println("[ERROR] " + e.getMessage());
+            }
+        }
+
+        private void handleSearchStudent() {
+            System.out.println("\n--- Search Student ---");
+            System.out.println("a) Search by Roll Number");
+            System.out.println("b) Search by Name");
+            String mode = readNonEmptyString("Choose (a/b): ").toLowerCase();
+
+            if ("a".equals(mode)) {
+                int roll = readInt("Enter Roll Number: ");
+                try {
+                    Student s = manager.findByRollNumber(roll);
+                    printTableHeader();
+                    System.out.println(s);
+                } catch (StudentNotFoundException e) {
+                    System.out.println("[ERROR] " + e.getMessage());
+                }
+            } else if ("b".equals(mode)) {
+                String query = readNonEmptyString("Enter Name or keyword: ");
+                List<Student> matches = manager.searchByName(query);
+                if (matches.isEmpty()) {
+                    System.out.println("[i] No matching students found.");
+                } else {
+                    printTableHeader();
+                    for (Student s : matches) {
+                        System.out.println(s);
+                    }
+                }
+            } else {
+                System.out.println("[!] Invalid search option.");
+            }
+        }
+
+        private void handleDisplayAll() {
+            System.out.println("\n--- All Student Records ---");
+            List<Student> all = manager.getAllStudents();
+            if (all.isEmpty()) {
+                System.out.println("[i] No student records available.");
+                return;
+            }
+            printTableHeader();
+            for (Student s : all) {
+                System.out.println(s);
+            }
+            System.out.println("Total students: " + all.size());
+        }
+
+        private void printTableHeader() {
+            System.out.printf("%-8s | %-20s | %-4s | %-10s | %-5s%n",
+                    "Roll No", "Name", "Age", "Department", "CGPA");
+            System.out.println("---------+----------------------+------+------------+------");
+        }
+
+        private int readInt(String prompt) {
+            while (true) {
+                System.out.print(prompt);
+                try {
+                    int value = scanner.nextInt();
+                    scanner.nextLine(); // consume newline
+                    return value;
+                } catch (InputMismatchException e) {
+                    scanner.nextLine(); // clear invalid token
+                    System.out.println("[!] Please enter a valid integer.");
+                }
+            }
+        }
+
+        private double readDouble(String prompt) {
+            while (true) {
+                System.out.print(prompt);
+                try {
+                    double value = scanner.nextDouble();
+                    scanner.nextLine(); // consume newline
+                    return value;
+                } catch (InputMismatchException e) {
+                    scanner.nextLine(); // clear invalid token
+                    System.out.println("[!] Please enter a valid decimal number.");
+                }
+            }
+        }
+
+        private String readNonEmptyString(String prompt) {
+            while (true) {
+                System.out.print(prompt);
+                String input = scanner.nextLine();
+                if (input != null && !input.trim().isEmpty()) {
+                    return input.trim();
+                }
+                System.out.println("[!] Input cannot be empty.");
+            }
+        }
+    }
+}
