@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management System — 4th Sem Lab Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-bold mono">
+          SMS
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-white">
+            Student Management System
+          </h1>
+          <p class="text-xs text-slate-400">
+            4th Sem Engineering Lab Prototype • Mirrors <span class="mono text-indigo-300">StudentManagementSystem.java</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btnResetSeed"
+          type="button"
+          class="px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+        >
+          Reset Sample Seed
+        </button>
+        <button
+          id="btnClearAll"
+          type="button"
+          class="px-3 py-2 rounded-lg text-xs font-medium bg-rose-950/60 hover:bg-rose-900/60 text-rose-200 border border-rose-800/60 transition"
+        >
+          Clear Records
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+    <!-- KPI / Stats Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Total Students</p>
+        <p id="statTotal" class="text-2xl font-bold text-white mt-1 mono">0</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Average CGPA</p>
+        <p id="statAvgCgpa" class="text-2xl font-bold text-emerald-400 mt-1 mono">0.00</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Top CGPA</p>
+        <p id="statTopCgpa" class="text-2xl font-bold text-indigo-400 mt-1 mono">0.00</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Departments</p>
+        <p id="statDepts" class="text-2xl font-bold text-amber-300 mt-1 mono">0</p>
+      </div>
+    </section>
+
+    <!-- Grid: Form + Table/Console -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Add / Update Form (mirrors ConsoleUI CRUD + InputValidator) -->
+      <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 id="formTitle" class="text-base font-semibold text-white">Add Student</h2>
+          <span id="modeBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 mono">
+            CREATE
+          </span>
+        </div>
+
+        <!-- Alert / Exception Box -->
+        <div id="feedbackBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs border"></div>
+
+        <form id="studentForm" class="space-y-3.5" novalidate>
+          <div>
+            <label for="rollNumber" class="block text-xs font-medium text-slate-300 mb-1">
+              Roll Number <span class="text-slate-500">(positive int)</span>
+            </label>
+            <input
+              id="rollNumber"
+              type="number"
+              min="1"
+              step="1"
+              placeholder="e.g. 104"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              required
+            />
+          </div>
+
+          <div>
+            <label for="fullName" class="block text-xs font-medium text-slate-300 mb-1">
+              Full Name <span class="text-slate-500">(letters, spaces, . '-)</span>
+            </label>
+            <input
+              id="fullName"
+              type="text"
+              placeholder="e.g. Aarav Mehta"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              required
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="age" class="block text-xs font-medium text-slate-300 mb-1">
+                Age <span class="text-slate-500">(15-100)</span>
+              </label>
+              <input
+                id="age"
+                type="number"
+                min="15"
+                max="100"
+                placeholder="20"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                required
+              />
+            </div>
+
+            <div>
+              <label for="cgpa" class="block text-xs font-medium text-slate-300 mb-1">
+                CGPA <span class="text-slate-500">(0.0-10.0)</span>
+              </label>
+              <input
+                id="cgpa"
+                type="number"
+                min="0"
+                max="10"
+                step="0.01"
+                placeholder="8.75"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="department" class="block text-xs font-medium text-slate-300 mb-1">
+              Department
+            </label>
+            <input
+              id="department"
+              type="text"
+              placeholder="CSE, ECE, IT, ME..."
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 uppercase"
+              required
+            />
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <button
+              id="submitBtn"
+              type="submit"
+              class="flex-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium py-2.5 px-4 transition"
+            >
+              Add Student
+            </button>
+            <button
+              id="cancelEditBtn"
+              type="button"
+              class="hidden rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium py-2.5 px-3 border border-slate-700 transition"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+
+        <!-- Quick Exception Tester -->
+        <div class="pt-3 border-t border-slate-800">
+          <p class="text-[11px] font-medium text-slate-400 mb-2">Test Java Exceptions</p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              id="btnTestDuplicate"
+              type="button"
+              class="text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-950/50 hover:bg-amber-900/50 text-amber-200 border border-amber-800/50 transition"
+            >
+              DuplicateStudentException
+            </button>
+            <button
+              id="btnTestInvalid"
+              type="button"
+              class="text-[11px] px-2.5 py-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900/50 text-rose-200 border border-rose-800/50 transition"
+            >
+              IllegalArgumentException
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Search, Records Table, Console Log -->
+      <div class="lg:col-span-8 space-y-6">
+        <!-- Directory Card -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold text-white">Student Records</h2>
+              <p class="text-xs text-slate-400">Search by roll number or name, edit inline, or delete</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
+              <select
+                id="searchMode"
+                class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+              >
+                <option value="all">Search: Roll or Name</option>
+                <option value="roll">Roll Number</option>
+                <option value="name">Name Keyword</option>
+              </select>
+              <input
+                id="searchInput"
+                type="text"
+                placeholder="Type to filter..."
+                class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 w-full sm:w-48"
+              />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 bg-slate-950/50 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="py-3 px-4 mono">Roll</th>
+                  <th class="py-3 px-4">Name</th>
+                  <th class="py-3 px-4">Age</th>
+                  <th class="py-3 px-4">Dept</th>
+                  <th class="py-3 px-4">CGPA</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentTableBody" class="divide-y divide-slate-800/80 text-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Console Output Mirror -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+              <span class="text-xs font-medium text-slate-300 mono">ConsoleUI Output Mirror</span>
+            </div>
+            <button
+              id="btnClearConsole"
+              type="button"
+              class="text-[11px] text-slate-400 hover:text-white transition"
+            >
+              Clear Log
+            </button>
+          </div>
+          <pre id="consoleLog" class="p-4 text-xs leading-relaxed text-slate-300 mono max-h-56 overflow-y-auto whitespace-pre-wrap"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * Mirrors the Java validation rules from InputValidator.
+     */
+    class InputValidator {
+      static validateRollNumber(rollNumber) {
+        if (!Number.isInteger(rollNumber) || rollNumber <= 0) {
+          throw new Error("Roll number must be a positive integer.");
+        }
+      }
+
+      static validateName(name) {
+        const trimmed = (name || "").trim();
+        if (trimmed.length < 2) {
+          throw new Error("Name must be at least 2 characters long.");
+        }
+        if (!/^[a-zA-Z .'-]+$/.test(trimmed)) {
+          throw new Error("Name can only contain letters, spaces, dots, apostrophes, or hyphens.");
+        }
+      }
+
+      static validateAge(age) {
+        if (!Number.isInteger(age) || age < 15 || age > 100) {
+          throw new Error("Age must be between 15 and 100.");
+        }
+      }
+
+      static validateDepartment(department) {
+        if (!department || department.trim().length === 0) {
+          throw new Error("Department cannot be empty.");
+        }
+      }
+
+      static validateCgpa(cgpa) {
+        if (Number.isNaN(cgpa) || cgpa < 0.0 || cgpa > 10.0) {
+          throw new Error("CGPA must be between 0.0 and 10.0.");
+        }
+      }
+    }
+
+    /**
+     * Mirrors Person -> Student inheritance & encapsulation.
+     */
+    class Person {
+      constructor(name, age) {
+        this.setName(name);
+        this.setAge(age);
+      }
+
+      getName() { return this._name; }
+      setName(name) {
+        InputValidator.validateName(name);
+        this._name = name.trim();
+      }
+
+      getAge() { return this._age; }
+      setAge(age) {
+        InputValidator.validateAge(age);
+        this._age = age;
+      }
+    }
+
+    class Student extends Person {
+      constructor(rollNumber, name, age, department, cgpa) {
+        super(name, age);
+        InputValidator.validateRollNumber(rollNumber);
+        this.rollNumber = rollNumber;
+        this.setDepartment(department);
+        this.setCgpa(cgpa);
+      }
+
+      getDepartment() { return this._department; }
+      setDepartment(dept) {
+        InputValidator.validateDepartment(dept);
+        this._department = dept.trim().toUpperCase();
+      }
+
+      getCgpa() { return this._cgpa; }
+      setCgpa(cgpa) {
+        InputValidator.validateCgpa(cgpa);
+        this._cgpa = Number(cgpa);
+      }
+
+      getRoleSummary() {
+        return `Student [Roll: ${this.rollNumber} | Name: ${this.getName()} | Dept: ${this.getDepartment()} | CGPA: ${this.getCgpa().toFixed(2)}]`;
+      }
+    }
+
+    /**
+     * Mirrors StudentManager (ArrayList CRUD + custom exceptions).
+     */
+    class StudentManager {
+      constructor() {
+        this.students = [];
+      }
+
+      addStudent(student) {
+        if (this.existsByRollNumber(student.rollNumber)) {
+          throw new Error(`DuplicateStudentException: A student with roll number ${student.rollNumber} already exists.`);
+        }
+        this.students.push(student);
+      }
+
+      findByRollNumber(rollNumber) {
+        const found = this.students.find((s) => s.rollNumber === rollNumber);
+        if (!found) {
+          throw new Error(`StudentNotFoundException: No student found with roll number ${rollNumber}.`);
+        }
+        return found;
+      }
+
+      updateStudent(rollNumber, name, age, department, cgpa) {
+        const student = this.findByRollNumber(rollNumber);
+        student.setName(name);
+        student.setAge(age);
+        student.setDepartment(department);
+        student.setCgpa(cgpa);
+        return student;
+      }
+
+      deleteStudent(rollNumber) {
+        const idx = this.students.findIndex((s) => s.rollNumber === rollNumber);
+        if (idx === -1) {
+          throw new Error(`StudentNotFoundException: No student found with roll number ${rollNumber}.`);
+        }
+        return this.students.splice(idx, 1)[0];
+      }
+
+      existsByRollNumber(rollNumber) {
+        return this.students.some((s) => s.rollNumber === rollNumber);
+      }
+
+      getAllStudents() {
+        return [...this.students];
+      }
+    }
+
+    // Application State & DOM References
+    const manager = new StudentManager();
+    let editingRoll = null;
+
+    const els = {
+      form: document.getElementById("studentForm"),
+      formTitle: document.getElementById("formTitle"),
+      modeBadge: document.getElementById("modeBadge"),
+      submitBtn: document.getElementById("submitBtn"),
+      cancelEditBtn: document.getElementById("cancelEditBtn"),
+      rollNumber: document.getElementById("rollNumber"),
+      fullName: document.getElementById("fullName"),
+      age: document.getElementById("age"),
+      cgpa: document.getElementById("cgpa"),
+      department: document.getElementById("department"),
+      feedbackBox: document.getElementById("feedbackBox"),
+      tableBody: document.getElementById("studentTableBody"),
+      searchInput: document.getElementById("searchInput"),
+      searchMode: document.getElementById("searchMode"),
+      consoleLog: document.getElementById("consoleLog"),
+      statTotal: document.getElementById("statTotal"),
+      statAvgCgpa: document.getElementById("statAvgCgpa"),
+      statTopCgpa: document.getElementById("statTopCgpa"),
+      statDepts: document.getElementById("statDepts"),
+    };
+
+    function logConsole(line, type = "info") {
+      const time = new Date().toLocaleTimeString([], { hour12: false });
+      const prefix = type === "error" ? "[ERROR]" : type === "ok" ? "[OK]" : "[i]";
+      els.consoleLog.textContent += `${time} ${prefix} ${line}\n`;
+      els.consoleLog.scrollTop = els.consoleLog.scrollHeight;
+    }
+
+    function showFeedback(message, type = "ok") {
+      els.feedbackBox.classList.remove("hidden", "bg-emerald-950/60", "border-emerald-700/60", "text-emerald-200", "bg-rose-950/60", "border-rose-700/60", "text-rose-200");
+      if (type === "ok") {
+        els.feedbackBox.classList.add("bg-emerald-950/60", "border-emerald-700/60", "text-emerald-200");
+      } else {
+        els.feedbackBox.classList.add("bg-rose-950/60", "border-rose-700/60", "text-rose-200");
+      }
+      els.feedbackBox.textContent = message;
+    }
+
+    function hideFeedback() {
+      els.feedbackBox.classList.add("hidden");
+    }
+
+    function seedSampleData() {
+      manager.students = [];
+      const samples = [
+        new Student(101, "Ananya Sharma", 20, "CSE", 8.9),
+        new Student(102, "Rohan Verma", 21, "ECE", 8.2),
+        new Student(103, "Priya Nair", 19, "IT", 9.3),
+      ];
+      samples.forEach((s) => manager.addStudent(s));
+      exitEditMode();
+      hideFeedback();
+      logConsole("Seeded 3 sample student records (101, 102, 103).", "ok");
+      render();
+    }
+
+    function enterEditMode(student) {
+      editingRoll = student.rollNumber;
+      els.formTitle.textContent = `Update Student (#${student.rollNumber})`;
+      els.modeBadge.textContent = "UPDATE";
+      els.submitBtn.textContent = "Save Changes";
+      els.cancelEditBtn.classList.remove("hidden");
+      els.rollNumber.value = student.rollNumber;
+      els.rollNumber.disabled = true;
+      els.fullName.value = student.getName();
+      els.age.value = student.getAge();
+      els.department.value = student.getDepartment();
+      els.cgpa.value = student.getCgpa();
+      hideFeedback();
+    }
+
+    function exitEditMode() {
+      editingRoll = null;
+      els.formTitle.textContent = "Add Student";
+      els.modeBadge.textContent = "CREATE";
+      els.submitBtn.textContent = "Add Student";
+      els.cancelEditBtn.classList.add("hidden");
+      els.rollNumber.disabled = false;
+      els.form.reset();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderStats(allStudents) {
+      const total = allStudents.length;
+      const avg = total
+        ? (allStudents.reduce((acc, s) => acc + s.getCgpa(), 0) / total).toFixed(2)
+        : "0.00";
+      const top = total
+        ? Math.max(...allStudents.map((s) => s.getCgpa())).toFixed(2)
+        : "0.00";
+      const depts = new Set(allStudents.map((s) => s.getDepartment())).size;
+
+      els.statTotal.textContent = total;
+      els.statAvgCgpa.textContent = avg;
+      els.statTopCgpa.textContent = top;
+      els.statDepts.textContent = depts;
+    }
+
+    function renderTable() {
+      const all = manager.getAllStudents();
+      renderStats(all);
+
+      const query = els.searchInput.value.trim().toLowerCase();
+      const mode = els.searchMode.value;
+
+      const filtered = all.filter((s) => {
+        if (!query) return true;
+        if (mode === "roll") return String(s.rollNumber).includes(query);
+        if (mode === "name") return s.getName().toLowerCase().includes(query);
+        return (
+          String(s.rollNumber).includes(query) ||
+          s.getName().toLowerCase().includes(query) ||
+          s.getDepartment().toLowerCase().includes(query)
+        );
+      });
+
+      if (filtered.length === 0) {
+        els.tableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 px-4 text-center text-slate-400 text-sm">
+              No matching student records found.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      els.tableBody.innerHTML = filtered
+        .map(
+          (s) => `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3 px-4 mono text-indigo-300 font-medium">${s.rollNumber}</td>
+            <td class="py-3 px-4 text-white font-medium">${escapeHtml(s.getName())}</td>
+            <td class="py-3 px-4 text-slate-300 mono">${s.getAge()}</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded-md text-xs bg-slate-800 text-slate-200 border border-slate-700 mono">
+                ${escapeHtml(s.getDepartment())}
+              </span>
+            </td>
+            <td class="py-3 px-4 mono font-medium ${s.getCgpa() >= 8.5 ? "text-emerald-400" : "text-slate-200"}">
+              ${s.getCgpa().toFixed(2)}
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+              <button
+                type="button"
+                data-action="edit"
+                data-roll="${s.rollNumber}"
+                class="px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                data-action="delete"
+                data-roll="${s.rollNumber}"
+                class="px-2.5 py-1 rounded-lg text-xs bg-rose-950/70 hover:bg-rose-900/70 text-rose-200 border border-rose-800/60 transition"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    function render() {
+      renderTable();
+    }
+
+    // Event Listeners
+    els.form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      try {
+        const roll = Number.parseInt(els.rollNumber.value, 10);
+        const name = els.fullName.value;
+        const age = Number.parseInt(els.age.value, 10);
+        const dept = els.department.value;
+        const cgpa = Number.parseFloat(els.cgpa.value);
+
+        if (editingRoll !== null) {
+          const updated = manager.updateStudent(editingRoll, name, age, dept, cgpa);
+          showFeedback(`Updated ${updated.getRoleSummary()}`, "ok");
+          logConsole(`Updated: ${updated.getRoleSummary()}`, "ok");
+          exitEditMode();
+        } else {
+          const student = new Student(roll, name, age, dept, cgpa);
+          manager.addStudent(student);
+          showFeedback(`Added ${student.getRoleSummary()}`, "ok");
+          logConsole(`Added: ${student.getRoleSummary()}`, "ok");
+          els.form.reset();
+        }
+        render();
+      } catch (err) {
+        showFeedback(err.message, "error");
+        logConsole(err.message, "error");
+      }
+    });
+
+    els.cancelEditBtn.addEventListener("click", () => {
+      exitEditMode();
+      logConsole("Cancelled edit operation.");
+    });
+
+    els.tableBody.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const roll = Number.parseInt(btn.dataset.roll, 10);
+      const action = btn.dataset.action;
+
+      try {
+        if (action === "edit") {
+          const student = manager.findByRollNumber(roll);
+          enterEditMode(student);
+          logConsole(`Loaded roll ${roll} into update form.`);
+        } else if (action === "delete") {
+          const removed = manager.deleteStudent(roll);
+          if (editingRoll === roll) exitEditMode();
+          showFeedback(`Deleted ${removed.getRoleSummary()}`, "ok");
+          logConsole(`Deleted: ${removed.getRoleSummary()}`, "ok");
+          render();
+        }
+      } catch (err) {
+        showFeedback(err.message, "error");
+        logConsole(err.message, "error");
+      }
+    });
+
+    els.searchInput.addEventListener("input", renderTable);
+    els.searchMode.addEventListener("change", renderTable);
+
+    document.getElementById("btnResetSeed").addEventListener("click", seedSampleData);
+    document.getElementById("btnClearAll").addEventListener("click", () => {
+      manager.students = [];
+      exitEditMode();
+      showFeedback("Cleared all student records.", "ok");
+      logConsole("Cleared all records from StudentManager.", "info");
+      render();
+    });
+
+    document.getElementById("btnClearConsole").addEventListener("click", () => {
+      els.consoleLog.textContent = "";
+    });
+
+    document.getElementById("btnTestDuplicate").addEventListener("click", () => {
+      try {
+        manager.addStudent(new Student(101, "Duplicate Test", 20, "CSE", 8.0));
+      } catch (err) {
+        showFeedback(err.message, "error");
+        logConsole(err.message, "error");
+      }
+    });
+
+    document.getElementById("btnTestInvalid").addEventListener("click", () => {
+      try {
+        new Student(-5, "A", 12, "", 14.5);
+      } catch (err) {
+        showFeedback(err.message, "error");
+        logConsole(err.message, "error");
+      }
+    });
+
+    // Initial boot
+    seedSampleData();
+  </script>
+</body>
+</html>
